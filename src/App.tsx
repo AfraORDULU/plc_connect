@@ -9,7 +9,9 @@ import {
   toggleOutput,
 } from './plc/plcSimulator'
 import type { PlcStatus } from './plc/plcSimulator'
+import { isValidIPv4 } from './plc/ipAddress'
 import './App.css'
+
 
 type ConnectionState =
   | { status: 'idle' }
@@ -24,10 +26,25 @@ function App() {
   async function handleConnect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    setConnection({ status: 'connecting', ip })
+    const targetIp = ip.trim()
+
+    if (targetIp === '') {
+      setConnection({ status: 'error', message: 'Lütfen bir IP adresi girin' })
+      return
+    }
+
+    if (!isValidIPv4(targetIp)) {
+      setConnection({
+        status: 'error',
+        message: `Geçersiz IP adresi: "${targetIp}". Örnek biçim: 192.168.1.166`,
+      })
+      return
+    }
+
+    setConnection({ status: 'connecting', ip: targetIp })
 
     try {
-      const plc = await connectToPlc(ip)
+      const plc = await connectToPlc(targetIp)
       setConnection({ status: 'online', plc })
     } catch (error) {
       const message =
@@ -40,7 +57,7 @@ function App() {
     setConnection({ status: 'idle' })
   }
 
-  // Bağlıysak PLC bilgisini verilen fonksiyonla günceller
+  //Bağlıysak PLC bilgisini verilen fonksiyonla günceller
   function updatePlc(update: (plc: PlcStatus) => PlcStatus) {
     setConnection((current) =>
       current.status === 'online' ? { status: 'online', plc: update(current.plc) } : current,
