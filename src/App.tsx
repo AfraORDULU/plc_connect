@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { connectToPlc, PlcConnectionError } from './plc/plcSimulator'
+import { connectToPlc, PlcConnectionError, readPlcStatus } from './plc/plcSimulator'
 import type { PlcStatus } from './plc/plcSimulator'
 import './App.css'
 
@@ -35,6 +35,22 @@ function App() {
 
   const isConnecting = connection.status === 'connecting'
   const plc = connection.status === 'online' ? connection.plc : null
+  
+  const isOnline = plc !== null
+
+  useEffect(() => {
+    if (!isOnline) return
+
+    const timer = setInterval(() => {
+      setConnection((current) =>
+        current.status === 'online'
+          ? { status: 'online', plc: readPlcStatus(current.plc) }
+          : current,
+      )
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [isOnline])
 
   return (
     <main className="app">
@@ -51,9 +67,9 @@ function App() {
           disabled={isConnecting || plc !== null}
         />
         {plc ? (
-          <button type="button" onClick={handleDisconnect}>Bağlantıyı kes</button>
+          <button key="disconnect" type="button" onClick={handleDisconnect}>Bağlantıyı kes</button>
         ) : (
-          <button type="submit" disabled={isConnecting}>Bağlan</button>
+          <button key="connect" type="submit" disabled={isConnecting}>Bağlan</button>
         )}
       </form>
 
