@@ -10,7 +10,7 @@
 /*  Kart  */
 .card {
   width: 100%;
-  max-width: 460px;
+  max-width: 900px;
   padding: 28px;
   border-radius: 16px;
   background: rgba(15, 23, 42, 0.72);
@@ -220,6 +220,134 @@
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   color: #f1f5f9;
+}
+
+/*  İki sütunlu yerleşim  */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/*  I/O paneli  */
+.io-panel {
+  padding: 18px;
+  background: rgba(2, 6, 23, 0.35);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 12px;
+}
+
+.io-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.io-header h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.io-panel h3 {
+  margin: 14px 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.btn-mode {
+  padding: 6px 12px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+.btn-mode.is-running {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.io-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.io-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 8px;
+}
+
+.io-output {
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.io-output:hover:not(:disabled) {
+  border-color: rgba(245, 158, 11, 0.6);
+}
+
+.io-output:disabled {
+  cursor: not-allowed;
+}
+
+.led {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #334155;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+
+.io-input.is-on {
+  color: #bbf7d0;
+}
+
+.io-input.is-on .led {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+}
+
+.io-output.is-on {
+  color: #fde68a;
+}
+
+.io-output.is-on .led {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
+}
+
+.io-hint {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.metrics dd.is-stopped {
+  color: #fbbf24;
 }
 
 /*  Animasyonlar  */

@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { connectToPlc, PlcConnectionError, readPlcStatus } from './plc/plcSimulator'
+import {
+  IO_COUNT,
+  PlcConnectionError,
+  connectToPlc,
+  readPlcStatus,
+  setPlcMode,
+  toggleOutput,
+} from './plc/plcSimulator'
 import type { PlcStatus } from './plc/plcSimulator'
 import './App.css'
 
@@ -33,10 +40,25 @@ function App() {
     setConnection({ status: 'idle' })
   }
 
+  // Bağlıysak PLC bilgisini verilen fonksiyonla günceller
+  function updatePlc(update: (plc: PlcStatus) => PlcStatus) {
+    setConnection((current) =>
+      current.status === 'online' ? { status: 'online', plc: update(current.plc) } : current,
+    )
+  }
+
+  function handleToggleMode() {
+    updatePlc((current) => setPlcMode(current, current.mode === 'RUN' ? 'STOP' : 'RUN'))
+  }
+
+  function handleToggleOutput(index: number) {
+    updatePlc((current) => toggleOutput(current, index))
+  }
+
   const isConnecting = connection.status === 'connecting'
   const plc = connection.status === 'online' ? connection.plc : null
-  
   const isOnline = plc !== null
+  const isRunning = plc?.mode === 'RUN'
 
   useEffect(() => {
     if (!isOnline) return
@@ -63,52 +85,110 @@ function App() {
           <span className="badge">SIM</span>
         </header>
 
-        <form className="connect-form" onSubmit={handleConnect}>
-          <label htmlFor="plc-ip">PLC IP adresi</label>
-          <div className="input-row">
-            <input
-              id="plc-ip"
-              type="text"
-              value={ip}
-              onChange={(event) => setIp(event.target.value)}
-              placeholder="192.168.1.166"
-              autoComplete="off"
-              disabled={isConnecting || plc !== null}
-            />
-            {plc ? (
-              <button key="disconnect" className="btn btn-secondary" type="button" onClick={handleDisconnect}>
-                Bağlantıyı kes
-              </button>
-            ) : (
-              <button key="connect" className="btn btn-primary" type="submit" disabled={isConnecting}>
-                Bağlan
-              </button>
-            )}
-          </div>
-        </form>
+        <div className="layout">
+          <div className="connection">
+            <form className="connect-form" onSubmit={handleConnect}>
+              <label htmlFor="plc-ip">PLC IP adresi</label>
+              <div className="input-row">
+                <input
+                  id="plc-ip"
+                  type="text"
+                  value={ip}
+                  onChange={(event) => setIp(event.target.value)}
+                  placeholder="192.168.1.166"
+                  autoComplete="off"
+                  disabled={isConnecting || plc !== null}
+                />
+                {plc ? (
+                  <button key="disconnect" className="btn btn-secondary" type="button" onClick={handleDisconnect}>
+                    Bağlantıyı kes
+                  </button>
+                ) : (
+                  <button key="connect" className="btn btn-primary" type="submit" disabled={isConnecting}>
+                    Bağlan
+                  </button>
+                )}
+              </div>
+            </form>
 
-        <div className={`status status-${connection.status}`}>
-          <span className="status-dot" aria-hidden="true" />
-          {connection.status === 'idle' && <p>Bağlı değil</p>}
-          {connection.status === 'connecting' && <p>{connection.ip} adresine bağlanılıyor...</p>}
-          {connection.status === 'online' && <p>PLC çevrimiçi · {connection.plc.ip}</p>}
-          {connection.status === 'error' && <p role="alert">{connection.message}</p>}
+            <div className={`status status-${connection.status}`}>
+              <span className="status-dot" aria-hidden="true" />
+              {connection.status === 'idle' && <p>Bağlı değil</p>}
+              {connection.status === 'connecting' && <p>{connection.ip} adresine bağlanılıyor...</p>}
+              {connection.status === 'online' && <p>PLC çevrimiçi · {connection.plc.ip}</p>}
+              {connection.status === 'error' && <p role="alert">{connection.message}</p>}
+            </div>
+
+            <dl className="metrics">
+              <div>
+                <dt>Durum</dt>
+                <dd className={plc?.mode === 'STOP' ? 'is-stopped' : undefined}>{plc ? plc.mode : '—'}</dd>
+              </div>
+              <div>
+                <dt>Gecikme</dt>
+                <dd>{plc ? `${plc.latencyMs} ms` : '—'}</dd>
+              </div>
+              <div>
+                <dt>Döngü sayacı</dt>
+                <dd>{plc ? plc.cycleCount : '—'}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <aside className="io-panel">
+            <div className="io-header">
+              <h2>Giriş / Çıkış</h2>
+              <button
+                type="button"
+                className={`btn btn-mode ${isRunning ? 'is-running' : ''}`}
+                onClick={handleToggleMode}
+                disabled={!plc}
+              >
+                {isRunning ? '■ STOP' : '▶ RUN'}
+              </button>
+            </div>
+
+            <h3>Dijital girişler</h3>
+            <ul className="io-grid">
+              {Array.from({ length: IO_COUNT }, (_, index) => {
+                const isOn = plc?.inputs[index] ?? false
+                return (
+                  <li key={index} className={`io-item io-input ${isOn ? 'is-on' : ''}`}>
+                    <span className="led" aria-hidden="true" />
+                    I0.{index}
+                  </li>
+                )
+              })}
+            </ul>
+
+            <h3>Dijital çıkışlar</h3>
+            <ul className="io-grid">
+              {Array.from({ length: IO_COUNT }, (_, index) => {
+                const isOn = plc?.outputs[index] ?? false
+                return (
+                  <li key={index}>
+                    <button
+                      type="button"
+                      className={`io-item io-output ${isOn ? 'is-on' : ''}`}
+                      onClick={() => handleToggleOutput(index)}
+                      disabled={!isRunning}
+                      aria-pressed={isOn}
+                    >
+                      <span className="led" aria-hidden="true" />
+                      Q0.{index}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+
+            <p className="io-hint">
+              {!plc && 'Değerleri görmek için PLC’ye bağlanın.'}
+              {plc && isRunning && 'Çıkışlara tıklayarak açıp kapatabilirsiniz.'}
+              {plc && !isRunning && 'PLC STOP modunda: tüm çıkışlar kapalı.'}
+            </p>
+          </aside>
         </div>
-
-        <dl className="metrics">
-          <div>
-            <dt>Durum</dt>
-            <dd>{plc ? plc.mode : '—'}</dd>
-          </div>
-          <div>
-            <dt>Gecikme</dt>
-            <dd>{plc ? `${plc.latencyMs} ms` : '—'}</dd>
-          </div>
-          <div>
-            <dt>Döngü sayacı</dt>
-            <dd>{plc ? plc.cycleCount : '—'}</dd>
-          </div>
-        </dl>
       </section>
     </main>
   )
