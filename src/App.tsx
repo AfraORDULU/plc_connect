@@ -54,46 +54,62 @@ function App() {
 
   return (
     <main className="app">
-      <h1>PLC Connect</h1>
-      <form className="connect-form" onSubmit={handleConnect}>
-        <label htmlFor="plc-ip">PLC IP adresi</label>
-        <input
-          id="plc-ip"
-          type="text"
-          value={ip}
-          onChange={(event) => setIp(event.target.value)}
-          placeholder="192.168.1.166"
-          autoComplete="off"
-          disabled={isConnecting || plc !== null}
-        />
-        {plc ? (
-          <button key="disconnect" type="button" onClick={handleDisconnect}>Bağlantıyı kes</button>
-        ) : (
-          <button key="connect" type="submit" disabled={isConnecting}>Bağlan</button>
-        )}
-      </form>
+      <section className="card">
+        <header className="card-header">
+          <div>
+            <h1>PLC Connect</h1>
+            <p>Simüle edilmiş PLC bağlantı paneli</p>
+          </div>
+          <span className="badge">SIM</span>
+        </header>
 
-      <div className="status">
-        {connection.status === 'idle' && <p>Bağlı değil</p>}
-        {connection.status === 'connecting' && <p>{connection.ip} adresine bağlanılıyor...</p>}
-        {connection.status === 'online' && <p>PLC çevrimiçi · {connection.plc.ip}</p>}
-        {connection.status === 'error' && <p role="alert">{connection.message}</p>}
-      </div>
+        <form className="connect-form" onSubmit={handleConnect}>
+          <label htmlFor="plc-ip">PLC IP adresi</label>
+          <div className="input-row">
+            <input
+              id="plc-ip"
+              type="text"
+              value={ip}
+              onChange={(event) => setIp(event.target.value)}
+              placeholder="192.168.1.166"
+              autoComplete="off"
+              disabled={isConnecting || plc !== null}
+            />
+            {plc ? (
+              <button key="disconnect" className="btn btn-secondary" type="button" onClick={handleDisconnect}>
+                Bağlantıyı kes
+              </button>
+            ) : (
+              <button key="connect" className="btn btn-primary" type="submit" disabled={isConnecting}>
+                Bağlan
+              </button>
+            )}
+          </div>
+        </form>
 
-      <dl className="metrics">
-        <div>
-          <dt>Durum</dt>
-          <dd>{plc ? plc.mode : '—'}</dd>
+        <div className={`status status-${connection.status}`}>
+          <span className="status-dot" aria-hidden="true" />
+          {connection.status === 'idle' && <p>Bağlı değil</p>}
+          {connection.status === 'connecting' && <p>{connection.ip} adresine bağlanılıyor...</p>}
+          {connection.status === 'online' && <p>PLC çevrimiçi · {connection.plc.ip}</p>}
+          {connection.status === 'error' && <p role="alert">{connection.message}</p>}
         </div>
-        <div>
-          <dt>Gecikme</dt>
-          <dd>{plc ? `${plc.latencyMs} ms` : '—'}</dd>
-        </div>
-        <div>
-          <dt>Döngü sayacı</dt>
-          <dd>{plc ? plc.cycleCount : '—'}</dd>
-        </div>
-      </dl>
+
+        <dl className="metrics">
+          <div>
+            <dt>Durum</dt>
+            <dd>{plc ? plc.mode : '—'}</dd>
+          </div>
+          <div>
+            <dt>Gecikme</dt>
+            <dd>{plc ? `${plc.latencyMs} ms` : '—'}</dd>
+          </div>
+          <div>
+            <dt>Döngü sayacı</dt>
+            <dd>{plc ? plc.cycleCount : '—'}</dd>
+          </div>
+        </dl>
+      </section>
     </main>
   )
 }
